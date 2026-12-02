@@ -1,0 +1,216 @@
+.settings-dialog {
+  width: min(680px, calc(100vw - 32px));
+}
+
+.settings-dialog__layout {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  min-height: min(460px, calc(100dvh - 32px));
+}
+
+.settings-dialog__sidebar {
+  padding: 24px 15px;
+  background: var(--canvas);
+}
+
+.settings-dialog__sidebar h2,
+.settings-dialog__header h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 21px;
+}
+
+.settings-dialog__sidebar h2 {
+  margin: 0 10px 20px;
+}
+
+.settings-nav {
+  display: grid;
+  gap: 4px;
+}
+
+.settings-nav button {
+  padding: 10px;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 13px;
+  color: #aaa;
+  transition: background-color var(--motion-fast), color var(--motion-fast),
+    scale var(--motion-fast) var(--ease-out);
+}
+
+.settings-nav button:hover,
+.settings-nav button[aria-current] {
+  background: var(--surface-hover);
+  color: #fff;
+}
+
+.community-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.community-link {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 10px 13px;
+  background: var(--surface-hover);
+  border-radius: 12px;
+  color: inherit;
+  font-size: 13px;
+  text-decoration: none;
+  transition: background-color var(--motion-fast), color var(--motion-fast),
+    scale var(--motion-fast) var(--ease-out);
+}
+
+.community-link__logo {
+  object-fit: contain;
+}
+
+.community-link:focus-visible,
+.launcher-about .launcher-about__link:focus-visible {
+  color: var(--accent);
+  background: #343025;
+}
+
+@media (hover: hover) {
+  .community-link:hover,
+  .launcher-about .launcher-about__link:hover {
+    background: #282828;
+  }
+}
+
+.settings-dialog__main:has(.launcher-about) {
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+
+.settings-dialog__panel:has(.launcher-about) {
+  display: grid;
+}
+
+.launcher-about {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.launcher-about img { margin: 10px 0 22px; }
+.launcher-about h4 { margin: 0 0 8px; font-size: 16px; }
+.launcher-about > p:not([role]) { max-width: 310px; color: #bbb; line-height: 1.55; }
+.launcher-about small { margin-top: 14px; color: #999; }
+
+.launcher-about__footer {
+  margin-top: auto;
+  padding-top: 20px;
+}
+
+.launcher-about .launcher-about__link {
+  height: 40px;
+  padding-inline: 24px;
+  border-radius: 12px;
+  background: var(--surface-hover);
+}
+
+.settings-dialog__header {
+  display: flex;
+  height: 70px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px 0 28px;
+}
+
+.settings-dialog__content {
+  padding: 0 28px 28px;
+}
+
+.settings-dialog__panel {
+  transition: opacity var(--motion-fast) var(--ease-out);
+}
+
+@starting-style {
+  .settings-dialog__panel { opacity: 0; }
+}
+
+.settings-dialog__row {
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  background: var(--surface-hover);
+}
+
+.settings-dialog__folder {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.settings-dialog__path {
+  overflow: hidden;
+  color: #aaa;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-dialog__path[data-directory] {
+  user-select: text;
+}
+
+.settings-dialog__choose {
+  flex: none;
+  min-height: 40px;
+  padding: 0 15px;
+  border-radius: 12px;
+  background: var(--canvas);
+  font-size: 12px;
+  transition: background-color var(--motion-fast), color var(--motion-fast),
+    scale var(--motion-fast) var(--ease-out);
+}
+
+.settings-dialog__choose:not(:disabled, :focus-visible):hover {
+  background: #292929;
+  color: var(--accent);
+}
+
+.settings-dialog button:focus-visible {
+  outline: none;
+  background: var(--accent);
+  color: #141414;
+}
+
+.settings-dialog__choose:disabled {
+  opacity: 0.6;
+}
+
+.settings-dialog__error {
+  margin: 10px 0 0;
+  color: #ffb6aa;
+  font-size: 12px;
+  line-height: 17px;
+}
+
+@media (max-width: 600px) {
+  .settings-dialog__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .settings-nav { grid-template-columns: repeat(3, 1fr); }
+  .settings-dialog__sidebar {
+    padding: 12px;
+  }
+}
+
+@media (max-width: 420px) {
+  .community-links { grid-template-columns: 1fr; }
+}

@@ -1,0 +1,98 @@
+name: Windows release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/src-tauri/target
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Check out release
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          lfs: true
+          persist-credentials: false
+
+      - name: Validate release files
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          if ($tag -cnotmatch '^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') {
+            throw 'Release tags must use the format vMAJOR.MINOR.PATCH.'
+          }
+          $version = $tag.Substring(1)
+          $package = Get-Content package.json -Raw | ConvertFrom-Json
+          $lock = Get-Content package-lock.json -Raw | ConvertFrom-Json -AsHashtable
+          $tauri = Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
+          $cargo = [regex]::Match((Get-Content src-tauri/Cargo.toml -Raw), '(?m)^version\s*=\s*"([^"]+)"').Groups[1].Value
+          $versions = @{
+            'package.json' = $package.version
+            'package-lock.json' = $lock.version
+            'package-lock.json root package' = $lock.packages[''].version
+            'src-tauri/tauri.conf.json' = $tauri.version
+            'src-tauri/Cargo.toml' = $cargo
+          }
+          foreach ($entry in $versions.GetEnumerator()) {
+            if ($entry.Value -cne $version) {
+              throw "$($entry.Key) has version '$($entry.Value)' while the tag is '$tag'."
+            }
+          }
+
+          $heading = '^##[ \t]+' + [regex]::Escape($version) + '(?:[ \t]+-[ \t]+\d{4}-\d{2}-\d{2})?[ \t]*\r?\n'
+          $sections = [regex]::Matches((Get-Content CHANGELOG.md -Raw), "(?ms)$heading(.*?)(?=^##[ \t]+|\z)")
+          if ($sections.Count -ne 1 -or [string]::IsNullOrWhiteSpace($sections[0].Groups[1].Value)) {
+            throw "CHANGELOG.md must have one non-empty section for $version."
+          }
+          $sections[0].Groups[1].Value.Trim() | Set-Content (Join-Path $env:RUNNER_TEMP 'release-notes.md') -Encoding utf8
+
+          $connector = 'src-tauri/resources/cef-connect'
+          $executable = Get-Item -LiteralPath "$connector/NovaConnect.exe"
+          $agent = Get-Item -LiteralPath "$connector/_internal/agent.js"
+          $runtime = Get-Item -LiteralPath "$connector/_internal/frida/_frida.pyd"
+          if ($executable.PSIsContainer -or $executable.Length -lt 1024 -or
+              $agent.PSIsContainer -or $agent.Length -eq 0 -or
+              $runtime.PSIsContainer -or $runtime.Length -lt 1024) {
+            throw 'NovaConnect resources are incomplete. Check the Git LFS checkout.'
+          }
+
+      - name: Set up Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Set up Rust
+        run: |
+          rustup toolchain install stable --profile minimal --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustup default stable-x86_64-pc-windows-msvc
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Windows installer
+        run: npm run tauri build -- --ci --target x86_64-pc-windows-msvc --bundles nsis -- --locked
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $output = Join-Path $env:CARGO_TARGET_DIR 'x86_64-pc-windows-msvc/release/bundle/nsis'
+          $installers = @(Get-ChildItem -LiteralPath $output -Filter '*-setup.exe' -File)
+          if ($installers.Count -ne 1) { throw 'Expected exactly one Windows installer.' }
+          $notes = Join-Path $env:RUNNER_TEMP 'release-notes.md'
+          gh release create $env:GITHUB_REF_NAME $installers[0].FullName --verify-tag --title "NOVA RP Launcher $env:GITHUB_REF_NAME" --notes-file $notes

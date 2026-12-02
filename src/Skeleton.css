@@ -1,0 +1,36 @@
+.skeleton {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 1px;
+  border-radius: 6px;
+  background: #2a2a2a;
+}
+
+.skeleton--cover {
+  aspect-ratio: 197 / 132;
+  border-radius: var(--radius);
+  background: #202020;
+}
+
+.skeleton--dot {
+  flex: none;
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 20%, #ffffff0d 52%, transparent 82%);
+    animation: skeleton-sweep 1.6s ease-in-out 3;
+    transform: translateX(-100%);
+  }
+
+  @keyframes skeleton-sweep {
+    to { transform: translateX(100%); }
+  }
+}

@@ -1,0 +1,2 @@
+src-tauri/resources/cef-connect/** -text
+src-tauri/resources/cef-connect/_internal/frida/_frida.pyd filter=lfs diff=lfs merge=lfs -text
